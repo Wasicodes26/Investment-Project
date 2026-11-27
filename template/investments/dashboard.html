@@ -1,0 +1,2730 @@
+{% load static investment_filters %}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Investment ROI Calculator</title>
+
+    <link rel="stylesheet" href="{% static 'investments/style.css' %}">
+
+    <!--
+        Styles for the NEW controls (Actual/Forecast toggle, auto
+        fields, units selector, per-investor settlement, exclude,
+        compact investor results table, pivot graph). You can move
+        these into investments/style.css if you prefer.
+    -->
+    <style>
+
+        .mode-toggle {
+            display: inline-flex;
+            border: 1px solid #d0d5dd;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 16px;
+        }
+
+        .mode-option {
+            position: relative;
+            cursor: pointer;
+        }
+
+        .mode-option input {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            margin: 0;
+            opacity: 0;
+            cursor: pointer;
+        }
+
+        .mode-option span {
+            display: block;
+            padding: 6px 18px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #475467;
+            background: #ffffff;
+        }
+
+        .mode-option input:checked + span {
+            background: #2563eb;
+            color: #ffffff;
+        }
+
+        .mode-option input:focus-visible + span {
+            outline: 2px solid #2563eb;
+            outline-offset: -2px;
+        }
+
+        input.auto-field {
+            background: #f2f4f7;
+            color: #475467;
+            cursor: not-allowed;
+        }
+
+        .mode-hint {
+            display: block;
+            margin-top: 2px;
+            font-size: 11px;
+            color: #667085;
+        }
+
+        .results-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .unit-selector {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .unit-selector label {
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .unit-selector select {
+            padding: 6px 10px;
+            border: 1px solid #d0d5dd;
+            border-radius: 8px;
+            background: #ffffff;
+            font-size: 14px;
+        }
+
+        /* ===== Compact page layout ===== */
+
+        .main-container {
+            max-width: 1400px;
+        }
+
+        .dashboard-grid {
+            gap: 16px;
+        }
+
+        .card {
+            padding: 16px;
+            margin-bottom: 16px;
+        }
+
+        .card-header h2 {
+            font-size: 16px;
+            margin-bottom: 2px;
+        }
+
+        .card-header p {
+            font-size: 12px;
+        }
+
+        .form-group label {
+            font-size: 12px;
+        }
+
+        .form-group small {
+            font-size: 10px;
+        }
+
+        /* ===== Investor box: per-investor settlement + exclude ===== */
+
+        .investor-box {
+            padding: 10px 12px;
+            margin-bottom: 8px;
+            border-radius: 10px;
+        }
+
+        .investor-title {
+            margin-bottom: 6px;
+        }
+
+        .investor-title span {
+            font-size: 13px;
+        }
+
+        .investor-box .form-grid {
+            gap: 8px;
+        }
+
+        .investor-settlement-row {
+            display: flex;
+            align-items: flex-end;
+            gap: 12px;
+            margin-top: 6px;
+            padding-top: 6px;
+            border-top: 1px dashed #e4e7ec;
+            flex-wrap: wrap;
+        }
+
+        .investor-settlement-row .form-group {
+            min-width: 110px;
+            flex: 0 0 auto;
+        }
+
+        .investor-settlement-row .form-group input {
+            padding: 6px 8px;
+        }
+
+        .checkbox-label {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        .checkbox-label input[type="checkbox"] {
+            width: auto;
+            margin: 0;
+        }
+
+        .exclude-label {
+            color: #b42318;
+            margin-left: auto;
+        }
+
+        .investor-box.excluded {
+            opacity: 0.55;
+        }
+
+        /* ===== Compact horizontal investor results table ===== */
+
+        .investor-results-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+        }
+
+        .investor-results-table th,
+        .investor-results-table td {
+            text-align: right;
+            padding: 8px 6px;
+            border-bottom: 1px solid #eaecf0;
+            white-space: nowrap;
+        }
+
+        .investor-results-table th:first-child,
+        .investor-results-table td:first-child {
+            text-align: left;
+        }
+
+        .investor-results-table th {
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+            color: #667085;
+            font-weight: 600;
+        }
+
+        .investor-results-table .investor-name-cell {
+            font-weight: 600;
+            color: #101828;
+        }
+
+        .investor-results-table tr.excluded-row {
+            opacity: 0.5;
+        }
+
+        .exclude-badge {
+            display: inline-block;
+            margin-left: 6px;
+            padding: 1px 6px;
+            border-radius: 999px;
+            background: #fef3f2;
+            color: #b42318;
+            font-size: 10px;
+            font-weight: 600;
+        }
+
+        .table-scroll {
+            overflow-x: auto;
+        }
+
+        /* ===== Buttons ===== */
+
+        .section-save-btn {
+            width: 100%;
+            margin-bottom: 16px;
+        }
+
+        /* ===== Pivot graph ===== */
+
+        .pivot-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin: 0 0 10px;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .pivot-header h3 {
+            font-size: 13px;
+            margin: 0;
+        }
+
+        .pivot-header select {
+            padding: 5px 8px;
+            border: 1px solid #d0d5dd;
+            border-radius: 8px;
+            font-size: 12px;
+            background: #ffffff;
+        }
+
+        /*
+         * The graph sits in the (narrower) right column now, so it
+         * gets its own scroll container. On very narrow screens the
+         * bars keep a readable minimum width and scroll horizontally
+         * instead of squeezing into illegibility - the same pattern
+         * already used for the Investor Results table.
+         */
+
+        .pivot-graph-wrap {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        #pivot-graph {
+            width: 100%;
+            min-width: 420px;
+            height: auto;
+            display: block;
+        }
+
+        #pivot-graph .bar {
+            fill: #2563eb;
+        }
+
+        #pivot-graph .bar.negative {
+            fill: #d92d20;
+        }
+
+        #pivot-graph .bar.secondary {
+            fill: #12b76a;
+        }
+
+        #pivot-graph .bar-label {
+            font-size: 10px;
+            fill: #475467;
+        }
+
+        #pivot-graph .bar-value {
+            font-size: 10px;
+            fill: #101828;
+            font-weight: 600;
+        }
+
+    </style>
+</head>
+
+<body>
+
+<!-- =========================
+     HEADER
+========================= -->
+
+<header class="top-header">
+
+    <div class="header-content">
+
+        <div>
+            <h1>Investment ROI Calculator</h1>
+            <p>Calculate project returns and investor settlements</p>
+        </div>
+
+        <div class="header-project">
+            {{ investment.project_name|default:"Investment Project" }}
+        </div>
+
+    </div>
+
+</header>
+
+
+<!-- =========================
+     MAIN CONTAINER
+========================= -->
+
+<main class="main-container">
+
+    <form method="POST" id="investment-form">
+
+        {% csrf_token %}
+
+        {{ formset.management_form }}
+
+        <div class="dashboard-grid">
+
+
+            <!-- =====================================================
+                 LEFT SIDE: Project Details -> Project Results
+            ====================================================== -->
+
+            <section class="left-column">
+
+
+                <!-- =========================
+                     PROJECT DETAILS
+                ========================== -->
+
+                <div class="card">
+
+                    <div class="card-header">
+                        <div>
+                            <h2>Project Details</h2>
+                            <p>Enter the project's financial information</p>
+                        </div>
+                    </div>
+
+
+                    <!-- Actual / Forecast -->
+
+                    <div
+                        class="mode-toggle"
+                        role="radiogroup"
+                        aria-label="Data type"
+                    >
+
+                        {% for radio in form.data_mode %}
+
+                        <label class="mode-option">
+                            {{ radio.tag }}
+                            <span>{{ radio.choice_label }}</span>
+                        </label>
+
+                        {% endfor %}
+
+                    </div>
+
+
+                    <!-- Form Errors -->
+
+                    {% if form.errors %}
+
+                        <div class="form-error-box">
+
+                            {{ form.non_field_errors }}
+
+                            {% for field in form %}
+                                {% for error in field.errors %}
+                                    <div>{{ field.label }}: {{ error }}</div>
+                                {% endfor %}
+                            {% endfor %}
+
+                        </div>
+
+                    {% endif %}
+
+
+                    <div class="form-grid">
+
+
+                        <!-- Project Name -->
+
+                        <div class="form-group full-width">
+
+                            <label for="{{ form.project_name.id_for_label }}">
+                                Project Name
+                            </label>
+
+                            {{ form.project_name }}
+
+                            {% if form.project_name.errors %}
+                                <div class="error">
+                                    {{ form.project_name.errors }}
+                                </div>
+                            {% endif %}
+
+                        </div>
+
+
+                        <!-- Project Tenure -->
+
+                        <div class="form-group">
+
+                            <label for="{{ form.project_tenure.id_for_label }}">
+                                Project Tenure
+                                <span class="unit">months</span>
+                            </label>
+
+                            {{ form.project_tenure }}
+
+                            <small>
+                                Duration of the project
+                            </small>
+
+                        </div>
+
+
+                        <!-- Hardware Investment -->
+
+                        <div class="form-group">
+
+                            <label for="{{ form.hardware_investment.id_for_label }}">
+                                Hardware Investment
+                            </label>
+
+                            {{ form.hardware_investment }}
+
+                            <small>
+                                Total hardware invested in the project
+                            </small>
+
+                        </div>
+
+
+                        <!-- Sales Revenue -->
+
+                        <div class="form-group">
+
+                            <label for="{{ form.sales_revenue.id_for_label }}">
+                                Sales Revenue
+                            </label>
+
+                            {{ form.sales_revenue }}
+
+                        </div>
+
+
+                        <!-- Cost of Goods -->
+
+                        <div class="form-group">
+
+                            <label for="{{ form.product_purchase_cost.id_for_label }}">
+                                Cost of Goods
+                            </label>
+
+                            {{ form.product_purchase_cost }}
+
+                        </div>
+
+
+                        <!-- Operating Expenses (Amount) -->
+
+                        <div class="form-group">
+
+                            <label for="{{ form.operating_expenses.id_for_label }}">
+                                Operating Expenses
+                            </label>
+
+                            {{ form.operating_expenses }}
+
+                            <small class="mode-hint" data-role="amount">
+                                Enter amount
+                            </small>
+
+                        </div>
+
+
+                        <!-- Operating Expense Percentage -->
+
+                        <div class="form-group">
+
+                            <label for="{{ form.operating_expenses_percentage.id_for_label }}">
+                                Operating Expense %
+                            </label>
+
+                            {{ form.operating_expenses_percentage }}
+
+                            <small class="mode-hint" data-role="percentage">
+                                Auto-calculated % of Sales Revenue
+                            </small>
+
+                        </div>
+
+
+                        <!-- Tax Amount -->
+
+                        <div class="form-group">
+
+                            <label for="{{ form.taxes.id_for_label }}">
+                                Tax Amount
+                            </label>
+
+                            {{ form.taxes }}
+
+                            <small class="mode-hint" data-role="amount">
+                                Enter amount
+                            </small>
+
+                        </div>
+
+
+                        <!-- Tax Percentage -->
+
+                        <div class="form-group">
+
+                            <label for="{{ form.tax_percentage.id_for_label }}">
+                                Tax Percentage
+                            </label>
+
+                            {{ form.tax_percentage }}
+
+                            <small class="mode-hint" data-role="percentage">
+                                Auto-calculated % of Sales Revenue
+                            </small>
+
+                        </div>
+
+
+
+
+                        <!-- Other Expenses (Amount) -->
+
+                        <div class="form-group">
+
+                            <label for="{{ form.other_expenses.id_for_label }}">
+                                Other Expenses
+                            </label>
+
+                            {{ form.other_expenses }}
+
+                            <small class="mode-hint" data-role="amount">
+                                Enter amount
+                            </small>
+
+                        </div>
+
+
+                        <!-- Other Expenses Percentage -->
+
+                        <div class="form-group">
+
+                            <label for="{{ form.other_expenses_percentage.id_for_label }}">
+                                Other Expenses %
+                            </label>
+
+                            {{ form.other_expenses_percentage }}
+
+                            <small class="mode-hint" data-role="percentage">
+                                Auto-calculated % of Sales Revenue
+                            </small>
+
+                        </div>
+
+
+                    </div>
+
+                </div>
+
+
+                <!-- =========================
+                     SAVE PROJECT DETAILS
+                ========================== -->
+
+                <button
+                    type="submit"
+                    class="save-btn section-save-btn"
+                    id="save-project-button"
+                >
+                    Calculate &amp; Save Project Details
+                </button>
+
+
+                <!-- =========================
+                     PROJECT RESULTS
+                ========================== -->
+
+                <div class="card results-card">
+
+                    <div class="card-header results-header">
+
+                        <div>
+                            <h2>Project Results</h2>
+                            <p>Overall project performance</p>
+                        </div>
+
+
+                        <!-- Accounting Units -->
+
+                        <div class="unit-selector">
+
+                            <label for="unit-select">
+                                Accounting Units
+                            </label>
+
+                            <select id="unit-select">
+                                <option value="accounting">Numbers</option>
+                                <option value="K">Thousands (K)</option>
+                                <option value="M">Millions (M)</option>
+                            </select>
+
+                        </div>
+
+                    </div>
+
+
+                    <div class="results-grid">
+
+
+                        <!-- Revenue -->
+
+                        <div class="result-item">
+
+                            <span>Sales Revenue</span>
+
+                            <strong id="result-revenue">
+                                {{ investment.sales_revenue|accounting }}
+                            </strong>
+
+                        </div>
+
+
+                        <!-- Cost of Goods -->
+
+                        <div class="result-item">
+
+                            <span>Cost of Goods</span>
+
+                            <strong id="result-product-cost">
+                                {{ investment.product_purchase_cost|accounting }}
+                            </strong>
+
+                        </div>
+
+
+                        <!-- Operating Expenses -->
+
+                        <div class="result-item">
+
+                            <span>Operating Expenses</span>
+
+                            <strong id="result-operating">
+                                {{ operating_expenses_amount|accounting }}
+                            </strong>
+
+                        </div>
+
+
+                        <!-- Taxes -->
+
+                        <div class="result-item">
+
+                            <span>Taxes</span>
+
+                            <strong id="result-taxes">
+                                {{ taxes_amount|accounting }}
+                            </strong>
+
+                        </div>
+
+
+                        <!-- Other Expenses -->
+
+                        <div class="result-item">
+
+                            <span>Other Expenses</span>
+
+                            <strong id="result-other">
+                                {{ other_expenses_amount|accounting }}
+                            </strong>
+
+                        </div>
+
+
+                        <!-- Total Costs -->
+
+                        <div class="result-item">
+
+                            <span>Total Project Costs</span>
+
+                            <strong id="result-total-costs">
+                                {{ total_costs|accounting }}
+                            </strong>
+
+                        </div>
+
+
+                        <!-- Total Investment -->
+
+                        <div class="result-item highlight">
+
+                            <span>Total Investment</span>
+
+                            <strong id="result-investment">
+                                {{ total_investment|accounting }}
+                            </strong>
+
+                        </div>
+
+
+                        <!-- Net Profit -->
+
+                        <div class="result-item profit">
+
+                            <span>Net Profit</span>
+
+                            <strong id="result-profit">
+                                {{ net_profit|accounting }}
+                            </strong>
+
+                        </div>
+
+
+                    </div>
+
+
+                    <!-- ROI Cards -->
+
+                    <div class="roi-grid">
+
+
+                        <div class="roi-card">
+
+                            <span>Project ROI</span>
+
+                            <strong id="result-roi">
+                                {{ project_roi|human_percent }}%
+                            </strong>
+
+                        </div>
+
+
+                        <div class="roi-card">
+
+                            <span>Annualized Project ROI</span>
+
+                            <strong id="result-annualized">
+                                {{ annualized_roi|human_percent }}%
+                            </strong>
+
+                        </div>
+
+
+                    </div>
+
+
+                </div>
+
+
+            </section>
+
+
+            <!-- =====================================================
+                 RIGHT SIDE: Investors -> Investor Results
+            ====================================================== -->
+
+            <section class="right-column">
+
+
+                <!-- =========================
+                     INVESTORS
+                ========================== -->
+
+                <div class="card">
+
+                    <div class="card-header investor-header">
+
+                        <div>
+                            <h2>Investors</h2>
+                            <p>Add investors and define their profit sharing</p>
+                        </div>
+
+                        <button
+                            type="button"
+                            class="add-investor-btn"
+                            id="add-investor"
+                        >
+                            + Add Investor
+                        </button>
+
+                    </div>
+
+
+                    <div class="sharing-status valid">
+                        Profit is allocated according to each investor's share of the total cash investment. Excluded investors take no part in the split.
+                    </div>
+
+
+                    <!-- Investor Forms -->
+
+                    <div id="investor-forms">
+
+
+                        {% for investor_form in formset %}
+
+                        <div class="investor-box">
+
+                            {{ investor_form.id }}
+
+                            <div class="investor-title">
+
+                                <span>
+                                    Investor {{ forloop.counter }}
+                                </span>
+
+                                {% if forloop.counter > 1 %}
+                                <button
+                                    type="button"
+                                    class="remove-investor"
+                                >
+                                    Remove
+                                </button>
+                                {% endif %}
+
+                            </div>
+
+
+                            <div class="form-grid">
+
+
+                                <!-- Investor Name -->
+
+                                <div class="form-group">
+
+                                    <label>
+                                        Investor Name
+                                    </label>
+
+                                    {{ investor_form.investor_name }}
+
+                                </div>
+
+
+                                <!-- Investment (was Cash Investment) -->
+
+                                <div class="form-group">
+
+                                    <label>
+                                        Investment
+                                    </label>
+
+                                    {{ investor_form.cash_investment }}
+
+                                </div>
+
+
+                            </div>
+
+
+                            <!-- Per-investor settlement period + Exclude -->
+
+                            <div class="investor-settlement-row">
+
+                                <div class="form-group">
+
+                                    <label>
+                                        Settlement Period
+                                        <span class="unit">months</span>
+                                    </label>
+
+                                    {{ investor_form.settlement_period }}
+
+                                </div>
+
+                                <label class="checkbox-label">
+
+                                    {{ investor_form.settlement_same_as_tenure }}
+
+                                    Same as project tenure
+
+                                </label>
+
+                                <label class="checkbox-label exclude-label">
+
+                                    {{ investor_form.is_excluded }}
+
+                                    Exclude
+
+                                </label>
+
+                            </div>
+
+
+                            <!--
+                                The DELETE field stays in the form so the
+                                "Remove" button above can mark a saved
+                                investor for permanent deletion, but it
+                                has its own visible checkbox removed from
+                                the UI as requested.
+                            -->
+
+                            <div style="display:none">
+                                {{ investor_form.DELETE }}
+                            </div>
+
+
+                        </div>
+
+                        {% endfor %}
+
+                    </div>
+
+
+                    <!-- Investor Form Errors -->
+
+                    {% if formset.non_form_errors %}
+
+                        <div class="form-error-box">
+                            {{ formset.non_form_errors }}
+                        </div>
+
+                    {% endif %}
+
+                </div>
+
+
+                <!-- =========================
+                     SAVE INVESTORS
+                ========================== -->
+
+                <button
+                    type="submit"
+                    class="save-btn section-save-btn"
+                    id="save-investors-button"
+                >
+                    Calculate &amp; Save Investors
+                </button>
+
+
+                <!-- =========================
+                     INVESTOR RESULTS
+                ========================== -->
+
+                <div class="card">
+
+                    <div class="card-header">
+
+                        <div>
+
+                            <h2>Investor Results</h2>
+
+                            <p>
+                                Individual investor returns
+                            </p>
+
+                        </div>
+
+                    </div>
+
+
+                    <div class="table-scroll">
+
+                        <table class="investor-results-table" id="investor-results-table">
+
+                            <thead>
+                                <tr>
+                                    <th>Investor</th>
+                                    <th>Investment</th>
+                                    <th>Hardware Share</th>
+                                    <th>Total Investment</th>
+                                    <th>Share %</th>
+                                    <th>Profit</th>
+                                    <th>Profit / Settlement</th>
+                                </tr>
+                            </thead>
+
+                            <tbody id="investor-results">
+
+
+                                {% for result in investor_results %}
+
+                                <tr class="investor-result-row{% if result.is_excluded %} excluded-row{% endif %}">
+
+                                    <td class="investor-name-cell">
+                                        {{ result.investor.investor_name }}
+                                        {% if result.is_excluded %}
+                                            <span class="exclude-badge">Excluded</span>
+                                        {% endif %}
+                                    </td>
+
+                                    <td data-field="cash">
+                                        {{ result.investor.cash_investment|accounting }}
+                                    </td>
+
+                                    <td data-field="hardware">
+                                        {{ result.hardware_investment|accounting }}
+                                    </td>
+
+                                    <td data-field="total">
+                                        {{ result.total_investment|accounting }}
+                                    </td>
+
+                                    <td data-field="percentage">
+                                        {{ result.investment_percentage|human_percent }}%
+                                    </td>
+
+                                    <td class="profit-text" data-field="profit">
+                                        {{ result.profit|accounting }}
+                                    </td>
+
+                                    <td class="profit-text" data-field="profit-per-settlement">
+                                        {{ result.profit_per_settlement|accounting }}
+                                    </td>
+
+                                </tr>
+
+                                {% empty %}
+
+                                <tr class="empty-investors-row">
+                                    <td colspan="7">No investors have been added yet.</td>
+                                </tr>
+
+                                {% endfor %}
+
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                </div>
+
+
+                <!-- =========================
+                     PIVOT GRAPH
+                     Placed below Investor Results, where the right
+                     column has spare space beneath the shorter
+                     Investors + Investor Results stack.
+                ========================== -->
+
+                <div class="card">
+
+                    <div class="pivot-header">
+
+                        <h3>Pivot Graph</h3>
+
+                        <select id="pivot-select">
+                            <option value="cost">Pivot by: Cost Breakdown</option>
+                            <option value="investors">Pivot by: Investor Comparison</option>
+                        </select>
+
+                    </div>
+
+                    <div class="pivot-graph-wrap">
+                        <svg id="pivot-graph" viewBox="0 0 600 220" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet"></svg>
+                    </div>
+
+                </div>
+
+
+            </section>
+
+        </div>
+
+    </form>
+
+</main>
+
+
+<!-- ==========================================================
+     JAVASCRIPT
+=========================================================== -->
+
+<script>
+
+document.addEventListener("DOMContentLoaded", function () {
+
+
+    /* =====================================================
+       FORMSET
+    ====================================================== */
+
+    const addButton = document.getElementById("add-investor");
+
+    const investorForms =
+        document.getElementById("investor-forms");
+
+    const totalForms =
+        document.getElementById("id_investors-TOTAL_FORMS");
+
+
+    /*
+     * Django normally generates IDs such as:
+     *
+     * id_investors-0-investor_name
+     *
+     * The prefix may differ depending on Django's formset
+     * prefix, so we get it from the management form.
+     */
+
+    let prefix = "investors";
+
+
+    if (totalForms) {
+
+        const totalFormsName =
+            totalForms.getAttribute("name");
+
+        if (totalFormsName) {
+
+            prefix =
+                totalFormsName.replace(
+                    "-TOTAL_FORMS",
+                    ""
+                );
+
+        }
+
+    }
+
+
+    /* =====================================================
+       SETTINGS
+    ====================================================== */
+
+    /*
+     * Amount / percentage pairs.
+     *
+     * ACTUAL   : amount is entered, percentage is calculated.
+     * FORECAST : percentage is entered, amount is calculated.
+     */
+
+    const EXPENSE_GROUPS = [
+        {
+            amount: "operating_expenses",
+            percentage: "operating_expenses_percentage"
+        },
+        {
+            amount: "taxes",
+            percentage: "tax_percentage"
+        },
+        {
+            amount: "other_expenses",
+            percentage: "other_expenses_percentage"
+        }
+    ];
+
+
+    const HINTS = {
+        amount: {
+            actual: "Enter amount",
+            forecast: "Auto-calculated from percentage"
+        },
+        percentage: {
+            actual: "Auto-calculated % of Sales Revenue",
+            forecast: "Enter % of Sales Revenue"
+        }
+    };
+
+
+    /* Fields in the Project Details card that follow the unit selector. */
+
+    const PROJECT_DETAIL_MONEY_FIELDS = [
+        "sales_revenue",
+        "product_purchase_cost",
+        "hardware_investment",
+        "operating_expenses",
+        "taxes",
+        "other_expenses"
+    ];
+
+
+    const UNIT_STORAGE_KEY = "investmentResultUnit";
+
+    const unitSelect =
+        document.getElementById("unit-select");
+
+    let currentUnit = "accounting";
+
+
+    /* Restore the last selected unit */
+
+    try {
+
+        const savedUnit =
+            window.localStorage.getItem(UNIT_STORAGE_KEY);
+
+        if (
+            savedUnit === "accounting"
+            || savedUnit === "K"
+            || savedUnit === "M"
+        ) {
+            currentUnit = savedUnit;
+        }
+
+    } catch (error) {
+        /* localStorage not available - keep default */
+    }
+
+    if (unitSelect) {
+        unitSelect.value = currentUnit;
+    }
+
+
+    /* =====================================================
+       NUMBER HELPERS
+    ====================================================== */
+
+    /*
+     * Reads numbers written with commas (1,250,000.50) and
+     * unit suffixes (1,250K / 1.25M), as used in the
+     * Project Details inputs.
+     */
+
+    function parseMoney(value) {
+
+        let text =
+            String(value === undefined || value === null ? "" : value)
+                .trim()
+                .replace(/,/g, "");
+
+        let multiplier = 1;
+
+        if (/M$/i.test(text)) {
+            multiplier = 1000000;
+            text = text.slice(0, -1);
+        } else if (/K$/i.test(text)) {
+            multiplier = 1000;
+            text = text.slice(0, -1);
+        }
+
+        const number = parseFloat(text);
+
+        return isNaN(number) ? 0 : number * multiplier;
+    }
+
+
+    function getField(fieldName) {
+
+        return document.querySelector(
+            `[name="${fieldName}"]`
+        );
+
+    }
+
+
+    function getNumber(fieldName) {
+
+        const field = getField(fieldName);
+
+        if (!field) {
+            return 0;
+        }
+
+        return parseMoney(field.value);
+    }
+
+
+    /*
+     * ACCOUNTING NUMBER FORMAT for results
+     *
+     *   1234567.5  ->  1,234,567.50
+     *   -1500      ->  (1,500.00)
+     *   0          ->  -
+     *
+     * With a unit selected the number is divided first:
+     *
+     *   K  ->  1,234.57K
+     *   M  ->  1.23M
+     */
+
+    function scaledValue(number) {
+
+        if (currentUnit === "K") {
+            return { value: number / 1000, suffix: "K" };
+        }
+
+        if (currentUnit === "M") {
+            return { value: number / 1000000, suffix: "M" };
+        }
+
+        return { value: number, suffix: "" };
+
+    }
+
+
+    function formatAmount(number) {
+
+        if (!isFinite(number)) {
+            number = 0;
+        }
+
+        if (Math.abs(number) < 0.005) {
+            return "-";
+        }
+
+        const { value, suffix } = scaledValue(number);
+
+        const text =
+            Math.abs(value).toLocaleString(
+                "en-US",
+                {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2
+                }
+            ) + suffix;
+
+        return value < 0 ? `(${text})` : text;
+
+    }
+
+
+    /*
+     * Accounting-style format for an EDITABLE input box, honoring
+     * the currently selected unit (Numbers / K / M).
+     *
+     *   Numbers  ->  1,234,567.50
+     *   K        ->  1,234.57K
+     *   M        ->  1.23M
+     */
+
+    function formatMoneyInput(number) {
+
+        if (!isFinite(number)) {
+            number = 0;
+        }
+
+        const { value, suffix } = scaledValue(number);
+
+        return value.toLocaleString(
+            "en-US",
+            {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            }
+        ) + suffix;
+
+    }
+
+
+    function formatPercent(number) {
+
+        if (!isFinite(number)) {
+            return "0.00%";
+        }
+
+        return number.toFixed(2) + "%";
+
+    }
+
+
+    /* =====================================================
+       ACTUAL / FORECAST MODE
+    ====================================================== */
+
+    function getMode() {
+
+        const checked =
+            document.querySelector(
+                '[name="data_mode"]:checked'
+            );
+
+        return checked ? checked.value : "actual";
+
+    }
+
+
+    function setReadOnly(field, readOnly) {
+
+        if (!field) {
+            return;
+        }
+
+        field.readOnly = readOnly;
+
+        field.classList.toggle(
+            "auto-field",
+            readOnly
+        );
+
+    }
+
+
+    function applyMode() {
+
+        const forecast = getMode() === "forecast";
+
+        EXPENSE_GROUPS.forEach(function (group) {
+
+            /* Forecast: percentage is typed, amount is automatic */
+            setReadOnly(getField(group.amount), forecast);
+
+            /* Actual: amount is typed, percentage is automatic */
+            setReadOnly(getField(group.percentage), !forecast);
+
+        });
+
+        document
+            .querySelectorAll(".mode-hint")
+            .forEach(function (hint) {
+
+                const texts = HINTS[hint.dataset.role];
+
+                if (texts) {
+                    hint.textContent =
+                        texts[forecast ? "forecast" : "actual"];
+                }
+
+            });
+
+    }
+
+
+    /* =====================================================
+       PER-INVESTOR SETTLEMENT PERIOD
+    ====================================================== */
+
+    function applyInvestorSettlement(box) {
+
+        const period =
+            box.querySelector('[name$="-settlement_period"]');
+
+        const same =
+            box.querySelector('[name$="-settlement_same_as_tenure"]');
+
+        const tenure = getField("project_tenure");
+
+        if (!period) {
+            return;
+        }
+
+        if (same && same.checked) {
+
+            if (tenure) {
+                period.value = tenure.value;
+            }
+
+            setReadOnly(period, true);
+
+        } else {
+
+            setReadOnly(period, false);
+
+        }
+
+    }
+
+
+    /* =====================================================
+       PROJECT CALCULATION
+    ====================================================== */
+
+    function calculateProject() {
+
+
+        applyMode();
+
+
+        const revenue =
+            getNumber(
+                "sales_revenue"
+            );
+
+
+        const productCost =
+            getNumber(
+                "product_purchase_cost"
+            );
+
+
+        const hardware =
+            getNumber(
+                "hardware_investment"
+            );
+
+
+        const projectTenure =
+            getNumber(
+                "project_tenure"
+            );
+
+
+        /*
+         * Operating Expenses, Taxes and Other Expenses
+         *
+         * ACTUAL   : amount entered
+         *            percentage = amount / Sales Revenue x 100
+         *
+         * FORECAST : percentage entered
+         *            amount = Sales Revenue x percentage / 100
+         *
+         * Tax is always a percentage of SALES REVENUE.
+         */
+
+        const forecast = getMode() === "forecast";
+
+        const resolved = {};
+
+
+        EXPENSE_GROUPS.forEach(function (group) {
+
+            const amountField = getField(group.amount);
+            const percentageField = getField(group.percentage);
+
+            let amount;
+            let percentage;
+
+
+            if (forecast) {
+
+                percentage = getNumber(group.percentage);
+
+                amount = revenue * percentage / 100;
+
+                if (amountField && document.activeElement !== amountField) {
+                    amountField.value =
+                        formatMoneyInput(amount);
+                }
+
+            } else {
+
+                amount = getNumber(group.amount);
+
+                percentage =
+                    revenue > 0
+                        ? (amount / revenue) * 100
+                        : 0;
+
+                if (percentageField) {
+                    percentageField.value =
+                        percentage.toFixed(2);
+                }
+
+            }
+
+            resolved[group.amount] = amount;
+
+        });
+
+
+        const operating = resolved.operating_expenses;
+
+        const taxes = resolved.taxes;
+
+        const other = resolved.other_expenses;
+
+
+        /*
+         * Total Project Costs
+         *
+         * Cost of Goods
+         * + Taxes (% of Sales Revenue)
+         * + Operating Expenses
+         * + Other Expenses
+         */
+
+        const totalCosts =
+            productCost
+            + taxes
+            + operating
+            + other;
+
+
+        /*
+         * Net Profit
+         */
+
+        const netProfit =
+            revenue - totalCosts;
+
+
+        /*
+         * Total Cash Invested by Investors (excluding Excluded ones)
+         */
+
+        let totalCash = 0;
+
+        document
+            .querySelectorAll(
+                ".investor-box"
+            )
+            .forEach(function (box) {
+
+                applyInvestorSettlement(box);
+
+                const excludeField =
+                    box.querySelector('[name$="-is_excluded"]');
+
+                const excluded =
+                    !!(excludeField && excludeField.checked);
+
+                box.classList.toggle("excluded", excluded);
+
+                if (excluded) {
+                    return;
+                }
+
+                const cash =
+                    parseMoney(
+                        box.querySelector(
+                            '[name$="-cash_investment"]'
+                        )?.value
+                    );
+
+                totalCash += cash;
+
+            });
+
+
+        /*
+         * Total Investment = Total Cash + Hardware Investment
+         */
+
+        const totalInvestment =
+            totalCash + hardware;
+
+
+        /*
+         * Project ROI
+         */
+
+        let projectROI = 0;
+
+
+        if (totalInvestment > 0) {
+
+            projectROI =
+                (
+                    netProfit
+                    / totalInvestment
+                ) * 100;
+
+        }
+
+
+        /*
+         * Annualized Project ROI
+         *
+         * Project ROI × 12 / Project Tenure
+         */
+
+        let annualizedROI = 0;
+
+
+        if (projectTenure > 0) {
+
+            annualizedROI =
+                (
+                    projectROI
+                    * 12
+                ) / projectTenure;
+
+        }
+
+
+        /* =================================================
+           UPDATE PROJECT RESULTS
+        ================================================= */
+
+        document.getElementById(
+            "result-revenue"
+        ).textContent =
+            formatAmount(revenue);
+
+
+        document.getElementById(
+            "result-product-cost"
+        ).textContent =
+            formatAmount(productCost);
+
+
+        document.getElementById(
+            "result-operating"
+        ).textContent =
+            formatAmount(operating);
+
+
+        document.getElementById(
+            "result-taxes"
+        ).textContent =
+            formatAmount(taxes);
+
+
+        document.getElementById(
+            "result-other"
+        ).textContent =
+            formatAmount(other);
+
+
+        document.getElementById(
+            "result-total-costs"
+        ).textContent =
+            formatAmount(totalCosts);
+
+
+        document.getElementById(
+            "result-investment"
+        ).textContent =
+            formatAmount(totalInvestment);
+
+
+        document.getElementById(
+            "result-profit"
+        ).textContent =
+            formatAmount(netProfit);
+
+
+        document.getElementById(
+            "result-roi"
+        ).textContent =
+            formatPercent(projectROI);
+
+
+        document.getElementById(
+            "result-annualized"
+        ).textContent =
+            formatPercent(annualizedROI);
+
+
+        const investorTotals = calculateInvestors(
+            netProfit,
+            totalCash,
+            hardware,
+            totalInvestment,
+            projectTenure
+        );
+
+
+        renderPivotGraph({
+            revenue,
+            productCost,
+            operating,
+            taxes,
+            other,
+            netProfit,
+            investorTotals
+        });
+
+    }
+
+
+    /* =====================================================
+       INVESTOR CALCULATIONS
+    ====================================================== */
+
+    function setCell(row, field, text) {
+
+        const element =
+            row.querySelector(
+                `[data-field="${field}"]`
+            );
+
+        if (element) {
+            element.textContent = text;
+        }
+
+    }
+
+
+    function calculateInvestors(
+        netProfit,
+        totalCash,
+        hardware,
+        totalInvestment,
+        projectTenure
+    ) {
+
+        ensureResultRows();
+
+        const investorTotals = [];
+
+
+        document
+            .querySelectorAll(
+                ".investor-box"
+            )
+            .forEach(function (box, index) {
+
+
+                const excludeField =
+                    box.querySelector('[name$="-is_excluded"]');
+
+                const excluded =
+                    !!(excludeField && excludeField.checked);
+
+
+                const cash =
+                    parseMoney(
+                        box.querySelector(
+                            '[name$="-cash_investment"]'
+                        )?.value
+                    );
+
+
+                const row =
+                    document.querySelectorAll(
+                        ".investor-result-row"
+                    )[index];
+
+                if (!row) {
+                    return;
+                }
+
+                const nameField =
+                    box.querySelector(
+                        '[name$="-investor_name"]'
+                    );
+
+                const nameCell =
+                    row.querySelector(
+                        ".investor-name-cell"
+                    );
+
+                const displayName =
+                    nameField?.value ||
+                    `Investor ${index + 1}`;
+
+                row.classList.toggle("excluded-row", excluded);
+
+
+                if (excluded) {
+
+                    if (nameCell) {
+                        nameCell.innerHTML =
+                            `${displayName} <span class="exclude-badge">Excluded</span>`;
+                    }
+
+                    setCell(row, "cash", formatAmount(cash));
+                    setCell(row, "hardware", formatAmount(0));
+                    setCell(row, "total", formatAmount(cash));
+                    setCell(row, "percentage", formatPercent(0));
+                    setCell(row, "profit", formatAmount(0));
+                    setCell(row, "profit-per-settlement", formatAmount(0));
+
+                    investorTotals.push({
+                        name: displayName,
+                        investment: cash,
+                        profit: 0,
+                        excluded: true
+                    });
+
+                    return;
+
+                }
+
+
+                if (nameCell) {
+                    nameCell.textContent = displayName;
+                }
+
+
+                /*
+                 * Share of the (included) cash pool
+                 */
+
+                const cashShare =
+                    totalCash > 0
+                        ? cash / totalCash
+                        : 0;
+
+
+                /*
+                 * Hardware is carried by the investors in
+                 * proportion to their cash share.
+                 */
+
+                const investorHardware =
+                    hardware * cashShare;
+
+
+                const investorTotal =
+                    cash + investorHardware;
+
+
+                /*
+                 * Profit
+                 */
+
+                const profit =
+                    totalInvestment > 0
+                        ? (
+                            netProfit
+                            * investorTotal
+                        ) / totalInvestment
+                        : 0;
+
+
+                /*
+                 * Investment Percentage
+                 */
+
+                let investmentPercentage = 0;
+
+
+                if (totalInvestment > 0) {
+
+                    investmentPercentage =
+                        (
+                            investorTotal
+                            / totalInvestment
+                        ) * 100;
+
+                }
+
+
+                /*
+                 * Per-investor settlement period
+                 */
+
+                const periodField =
+                    box.querySelector('[name$="-settlement_period"]');
+
+                const sameField =
+                    box.querySelector('[name$="-settlement_same_as_tenure"]');
+
+                let settlementPeriod =
+                    sameField && sameField.checked
+                        ? projectTenure
+                        : Math.min(
+                            parseFloat(periodField?.value) || 0,
+                            projectTenure
+                        );
+
+
+                const profitPerSettlement =
+                    projectTenure > 0
+                        ? (
+                            profit
+                            * settlementPeriod
+                        ) / projectTenure
+                        : 0;
+
+
+                setCell(row, "cash", formatAmount(cash));
+                setCell(row, "hardware", formatAmount(investorHardware));
+                setCell(row, "total", formatAmount(investorTotal));
+                setCell(row, "percentage", formatPercent(investmentPercentage));
+                setCell(row, "profit", formatAmount(profit));
+                setCell(row, "profit-per-settlement", formatAmount(profitPerSettlement));
+
+                investorTotals.push({
+                    name: displayName,
+                    investment: investorTotal,
+                    profit: profit,
+                    excluded: false
+                });
+
+            });
+
+        return investorTotals;
+
+    }
+
+
+    function ensureResultRows() {
+
+        const tbody =
+            document.getElementById("investor-results");
+
+        const boxes =
+            document.querySelectorAll(".investor-box");
+
+        if (!tbody) {
+            return;
+        }
+
+        const emptyRow =
+            tbody.querySelector(".empty-investors-row");
+
+        if (emptyRow) {
+            emptyRow.remove();
+        }
+
+        while (
+            tbody.querySelectorAll(
+                ".investor-result-row"
+            ).length < boxes.length
+        ) {
+
+            const row = document.createElement("tr");
+
+            row.className = "investor-result-row";
+
+            row.innerHTML = `
+                <td class="investor-name-cell">New Investor</td>
+                <td data-field="cash">-</td>
+                <td data-field="hardware">-</td>
+                <td data-field="total">-</td>
+                <td data-field="percentage">0.00%</td>
+                <td class="profit-text" data-field="profit">-</td>
+                <td class="profit-text" data-field="profit-per-settlement">-</td>
+            `;
+
+            tbody.appendChild(row);
+        }
+
+        while (
+            tbody.querySelectorAll(".investor-result-row").length
+            > boxes.length
+        ) {
+
+            tbody.querySelector(".investor-result-row").remove();
+
+        }
+
+        if (boxes.length === 0) {
+
+            const row = document.createElement("tr");
+            row.className = "empty-investors-row";
+            row.innerHTML =
+                '<td colspan="7">No investors have been added yet.</td>';
+            tbody.appendChild(row);
+
+        }
+    }
+
+
+    /* =====================================================
+       PIVOT GRAPH
+    ====================================================== */
+
+    const pivotSelect =
+        document.getElementById("pivot-select");
+
+    const pivotSvg =
+        document.getElementById("pivot-graph");
+
+    const PIVOT_STORAGE_KEY = "investmentPivotMode";
+
+    let pivotMode = "cost";
+
+    try {
+
+        const savedPivot =
+            window.localStorage.getItem(PIVOT_STORAGE_KEY);
+
+        if (savedPivot === "cost" || savedPivot === "investors") {
+            pivotMode = savedPivot;
+        }
+
+    } catch (error) {
+        /* localStorage not available - keep default */
+    }
+
+    if (pivotSelect) {
+        pivotSelect.value = pivotMode;
+    }
+
+
+    function svgEl(tag, attrs) {
+
+        const el =
+            document.createElementNS(
+                "http://www.w3.org/2000/svg",
+                tag
+            );
+
+        Object.keys(attrs || {}).forEach(function (key) {
+            el.setAttribute(key, attrs[key]);
+        });
+
+        return el;
+
+    }
+
+
+    function drawBars(items) {
+
+        if (!pivotSvg) {
+            return;
+        }
+
+        pivotSvg.innerHTML = "";
+
+        const width = 600;
+        const height = 220;
+        const paddingBottom = 40;
+        const paddingTop = 16;
+        const zeroLine = height - paddingBottom;
+
+        pivotSvg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+
+        if (items.length === 0) {
+            return;
+        }
+
+        const maxAbs =
+            Math.max(
+                1,
+                ...items.map(function (item) {
+                    return Math.abs(item.value);
+                })
+            );
+
+        const slotWidth = width / items.length;
+        const barWidth = Math.min(48, slotWidth * 0.5);
+        const scale = (zeroLine - paddingTop) / maxAbs;
+
+        items.forEach(function (item, index) {
+
+            const slotCenter = slotWidth * index + slotWidth / 2;
+            const barHeight = Math.abs(item.value) * scale;
+
+            const barY =
+                item.value >= 0
+                    ? zeroLine - barHeight
+                    : zeroLine;
+
+            const rect = svgEl("rect", {
+                x: slotCenter - barWidth / 2,
+                y: barY,
+                width: barWidth,
+                height: Math.max(barHeight, 1),
+                rx: 4,
+                class: "bar" + (item.value < 0 ? " negative" : (item.secondary ? " secondary" : ""))
+            });
+
+            pivotSvg.appendChild(rect);
+
+            const valueLabel = svgEl("text", {
+                x: slotCenter,
+                y: item.value >= 0 ? barY - 6 : barY + barHeight + 14,
+                "text-anchor": "middle",
+                class: "bar-value"
+            });
+
+            valueLabel.textContent = formatAmount(item.value);
+
+            pivotSvg.appendChild(valueLabel);
+
+            const nameLabel = svgEl("text", {
+                x: slotCenter,
+                y: height - 16,
+                "text-anchor": "middle",
+                class: "bar-label"
+            });
+
+            nameLabel.textContent = item.label;
+
+            pivotSvg.appendChild(nameLabel);
+
+        });
+
+    }
+
+
+    function renderPivotGraph(data) {
+
+        if (!pivotSvg) {
+            return;
+        }
+
+        if (pivotMode === "investors") {
+
+            const included =
+                (data.investorTotals || [])
+                    .filter(function (item) {
+                        return !item.excluded;
+                    });
+
+            const items = [];
+
+            included.forEach(function (investor) {
+
+                items.push({
+                    label: investor.name,
+                    value: investor.investment
+                });
+
+                items.push({
+                    label: investor.name + " profit",
+                    value: investor.profit,
+                    secondary: true
+                });
+
+            });
+
+            drawBars(items);
+
+        } else {
+
+            drawBars([
+                { label: "Revenue", value: data.revenue },
+                { label: "Cost of Goods", value: data.productCost },
+                { label: "Operating Exp.", value: data.operating },
+                { label: "Tax", value: data.taxes },
+                { label: "Other Exp.", value: data.other },
+                { label: "Net Profit", value: data.netProfit }
+            ]);
+
+        }
+
+    }
+
+
+    if (pivotSelect) {
+
+        pivotSelect.addEventListener("change", function () {
+
+            pivotMode = pivotSelect.value;
+
+            try {
+                window.localStorage.setItem(PIVOT_STORAGE_KEY, pivotMode);
+            } catch (error) {
+                /* ignore */
+            }
+
+            calculateProject();
+
+        });
+
+    }
+
+
+    /* =====================================================
+       INPUT EVENTS
+    ====================================================== */
+
+    const investmentForm =
+        document.getElementById("investment-form");
+
+
+    investmentForm.addEventListener(
+        "input",
+        function () {
+
+            calculateProject();
+
+        }
+    );
+
+
+    /* Checkbox / radio / select changes */
+
+    investmentForm.addEventListener(
+        "change",
+        function () {
+
+            calculateProject();
+
+        }
+    );
+
+
+    /* =====================================================
+       UNITS (Numbers / K / M)
+    ====================================================== */
+
+    if (unitSelect) {
+
+        unitSelect.addEventListener(
+            "change",
+            function () {
+
+                currentUnit = unitSelect.value;
+
+                try {
+
+                    window.localStorage.setItem(
+                        UNIT_STORAGE_KEY,
+                        currentUnit
+                    );
+
+                } catch (error) {
+                    /* localStorage not available - ignore */
+                }
+
+                /* Re-format any Project Details boxes not being edited */
+
+                PROJECT_DETAIL_MONEY_FIELDS.forEach(function (name) {
+
+                    const field = getField(name);
+
+                    if (
+                        field
+                        && document.activeElement !== field
+                        && !field.readOnly
+                        && field.value.trim() !== ""
+                    ) {
+                        field.value =
+                            formatMoneyInput(parseMoney(field.value));
+                    }
+
+                });
+
+                calculateProject();
+
+            }
+        );
+
+    }
+
+
+    /* =====================================================
+       ACCOUNTING FORMAT FOR INPUT BOXES
+    ====================================================== */
+
+    /* Show plain digits (no unit suffix) while typing */
+
+    investmentForm.addEventListener(
+        "focusin",
+        function (event) {
+
+            const field = event.target;
+
+            if (
+                field.classList
+                && field.classList.contains("money-input")
+                && !field.readOnly
+            ) {
+
+                field.value =
+                    String(parseMoney(field.value));
+
+                if (field.value === "0") {
+                    field.value = "";
+                }
+
+            }
+
+        }
+    );
+
+
+    /* Apply the accounting / unit format when leaving the box */
+
+    investmentForm.addEventListener(
+        "focusout",
+        function (event) {
+
+            const field = event.target;
+
+            if (
+                field.classList
+                && field.classList.contains("money-input")
+                && !field.readOnly
+                && field.value.trim() !== ""
+            ) {
+
+                const isProjectDetailField =
+                    PROJECT_DETAIL_MONEY_FIELDS.indexOf(field.name) !== -1;
+
+                const rawNumber = parseMoney(field.value);
+
+                field.value =
+                    isProjectDetailField
+                        ? formatMoneyInput(rawNumber)
+                        : rawNumber.toLocaleString(
+                            "en-US",
+                            {
+                                minimumFractionDigits: 2,
+                                maximumFractionDigits: 2
+                            }
+                        );
+
+            }
+
+        }
+    );
+
+
+    /* Send plain numbers to the server */
+
+    investmentForm.addEventListener(
+        "submit",
+        function () {
+
+            document
+                .querySelectorAll(".money-input")
+                .forEach(function (field) {
+
+                    field.value = parseMoney(field.value);
+
+                });
+
+        }
+    );
+
+
+    /* =====================================================
+       INVESTOR NUMBERING
+    ====================================================== */
+
+    /*
+     * The "Investor N" label is plain text set when the page is
+     * first rendered. Adding a new investor clones the FIRST box
+     * (always labeled "Investor 1"), and removing one leaves a
+     * gap, so both need the visible numbers refreshed afterwards.
+     * This only touches the label text — form field names (and
+     * which database row they map to) are untouched.
+     */
+
+    function renumberInvestors() {
+
+        let visibleIndex = 0;
+
+        document
+            .querySelectorAll(".investor-box")
+            .forEach(function (box) {
+
+                if (box.style.display === "none") {
+                    return;
+                }
+
+                visibleIndex += 1;
+
+                const titleSpan =
+                    box.querySelector(".investor-title span");
+
+                if (titleSpan) {
+                    titleSpan.textContent =
+                        `Investor ${visibleIndex}`;
+                }
+
+            });
+
+    }
+
+
+    /* =====================================================
+       ADD INVESTOR
+    ====================================================== */
+
+    addButton.addEventListener(
+        "click",
+        function () {
+
+
+            const currentCount =
+                parseInt(
+                    totalForms.value
+                );
+
+
+            /*
+             * Use the first investor form as
+             * the template.
+             */
+
+            const template =
+                investorForms
+                    .querySelector(
+                        ".investor-box"
+                    );
+
+
+            if (!template) {
+                return;
+            }
+
+
+            const newForm =
+                template.cloneNode(true);
+
+
+            newForm.classList.remove("excluded");
+
+
+            /*
+             * Replace the old form index.
+             */
+
+            const regex =
+                new RegExp(
+                    `${prefix}-\\d+-`,
+                    "g"
+                );
+
+
+            newForm.innerHTML =
+                newForm.innerHTML.replace(
+                    regex,
+                    `${prefix}-${currentCount}-`
+                );
+
+
+            /*
+             * Clear input values.
+             */
+
+            newForm
+                .querySelectorAll("input")
+                .forEach(function (input) {
+
+                    if (
+                        input.type === "checkbox"
+                    ) {
+
+                        input.checked = false;
+
+                    } else if (
+                        input.name.endsWith("-settlement_period")
+                    ) {
+
+                        input.value = "6";
+                        input.readOnly = false;
+                        input.classList.remove("auto-field");
+
+                    } else {
+
+                        input.value = "";
+
+                    }
+
+                });
+
+
+            /*
+             * Add remove button.
+             */
+
+            const title =
+                newForm.querySelector(
+                    ".investor-title"
+                );
+
+
+            const removeButton =
+                document.createElement(
+                    "button"
+                );
+
+
+            removeButton.type =
+                "button";
+
+            removeButton.className =
+                "remove-investor";
+
+            removeButton.textContent =
+                "Remove";
+
+
+            title.appendChild(
+                removeButton
+            );
+
+
+            investorForms.appendChild(
+                newForm
+            );
+
+
+            totalForms.value =
+                currentCount + 1;
+
+
+            renumberInvestors();
+
+            calculateProject();
+
+        }
+    );
+
+
+    /* =====================================================
+       REMOVE INVESTOR
+    ====================================================== */
+
+    investorForms.addEventListener(
+        "click",
+        function (event) {
+
+
+            if (
+                !event.target.classList.contains(
+                    "remove-investor"
+                )
+            ) {
+
+                return;
+
+            }
+
+
+            const box =
+                event.target.closest(
+                    ".investor-box"
+                );
+
+
+            if (!box) {
+                return;
+            }
+
+
+            /*
+             * Every investor box carries a DELETE checkbox, saved
+             * or not, so that alone doesn't tell them apart. The
+             * hidden "id" field does: it only has a value once the
+             * investor has actually been saved to the database.
+             *
+             * Saved investor  -> mark DELETE and submit, so it is
+             *                    removed from the database.
+             * Unsaved investor (just added on this page, never
+             * saved) -> drop it from the page, no server round
+             *                    trip needed.
+             */
+
+            const idField =
+                box.querySelector(
+                    '[name$="-id"]'
+                );
+
+            const deleteField =
+                box.querySelector(
+                    '[name$="-DELETE"]'
+                );
+
+            const isSaved =
+                idField && idField.value.trim() !== "";
+
+
+            if (isSaved && deleteField) {
+
+                deleteField.checked = true;
+
+                box.style.display = "none";
+
+                renumberInvestors();
+
+                calculateProject();
+
+                investmentForm.requestSubmit(
+                    document.getElementById("save-investors-button")
+                );
+
+            } else {
+
+                box.remove();
+
+                renumberInvestors();
+
+                calculateProject();
+
+            }
+
+        }
+    );
+
+
+    /* =====================================================
+       INITIAL CALCULATION
+    ====================================================== */
+
+    /* Format the numbers already in the input boxes */
+
+    document
+        .querySelectorAll(".money-input")
+        .forEach(function (field) {
+
+            if (field.value.trim() !== "" && !field.readOnly) {
+
+                const isProjectDetailField =
+                    PROJECT_DETAIL_MONEY_FIELDS.indexOf(field.name) !== -1;
+
+                const rawNumber = parseMoney(field.value);
+
+                field.value =
+                    isProjectDetailField
+                        ? formatMoneyInput(rawNumber)
+                        : rawNumber.toLocaleString(
+                            "en-US",
+                            {
+                                minimumFractionDigits: 2,
+                                maximumFractionDigits: 2
+                            }
+                        );
+
+            }
+
+        });
+
+
+    calculateProject();
+
+});
+
+</script>
+
+</body>
+</html>

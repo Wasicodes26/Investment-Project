@@ -1,0 +1,772 @@
+/* =========================================================
+   RESET
+========================================================= */
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+
+body {
+    font-family: Arial, Helvetica, sans-serif;
+    background: #f4f7fb;
+    color: #172033;
+    line-height: 1.5;
+}
+
+
+/* =========================================================
+   HEADER
+========================================================= */
+
+.top-header {
+    background: #101827;
+    color: white;
+    padding: 24px 40px;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.15);
+}
+
+
+.header-content {
+    max-width: 1500px;
+    margin: auto;
+
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+
+    gap: 30px;
+}
+
+
+.top-header h1 {
+    font-size: 27px;
+    font-weight: 700;
+    margin-bottom: 4px;
+}
+
+
+.top-header p {
+    color: #aeb9ca;
+    font-size: 14px;
+}
+
+
+.header-project {
+    background: #1d2a3d;
+    border: 1px solid #33445d;
+    padding: 10px 18px;
+    border-radius: 8px;
+
+    font-size: 14px;
+    font-weight: 600;
+}
+
+
+/* =========================================================
+   MAIN
+========================================================= */
+
+.main-container {
+    max-width: 1500px;
+    margin: 30px auto;
+    padding: 0 25px;
+}
+
+
+.dashboard-grid {
+    display: grid;
+    grid-template-columns: 430px 1fr;
+    gap: 25px;
+
+    align-items: start;
+}
+
+
+.left-column,
+.right-column {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+}
+
+
+/* =========================================================
+   CARDS
+========================================================= */
+
+.card {
+    background: white;
+
+    border: 1px solid #e3e8ef;
+    border-radius: 12px;
+
+    padding: 24px;
+
+    box-shadow:
+        0 4px 15px rgba(25, 45, 75, 0.05);
+}
+
+
+.card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+
+    margin-bottom: 22px;
+}
+
+
+.card-header h2 {
+    font-size: 20px;
+    color: #172033;
+}
+
+
+.card-header p {
+    color: #7b8798;
+    font-size: 13px;
+    margin-top: 3px;
+}
+
+
+/* =========================================================
+   FORM
+========================================================= */
+
+.form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 17px;
+}
+
+
+.full-width {
+    grid-column: 1 / -1;
+}
+
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+}
+
+
+.form-group label {
+    font-size: 13px;
+    font-weight: 600;
+    color: #354052;
+
+    margin-bottom: 7px;
+}
+
+
+.form-group .unit {
+    color: #8a95a5;
+    font-weight: 400;
+}
+
+
+.form-group small {
+    margin-top: 5px;
+    font-size: 11px;
+    color: #8a95a5;
+}
+
+
+.form-group input,
+.form-group select {
+    width: 100%;
+
+    height: 42px;
+
+    border: 1px solid #d7dee8;
+    border-radius: 7px;
+
+    background: #fbfcfe;
+
+    padding: 0 12px;
+
+    font-size: 14px;
+    color: #182235;
+
+    outline: none;
+
+    transition:
+        border-color 0.2s,
+        box-shadow 0.2s;
+}
+
+
+.form-group input:focus,
+.form-group select:focus {
+    border-color: #2878e8;
+
+    box-shadow:
+        0 0 0 3px rgba(40, 120, 232, 0.10);
+
+    background: white;
+}
+
+
+/* =========================================================
+   INVESTORS
+========================================================= */
+
+.investor-header {
+    margin-bottom: 15px;
+}
+
+
+.add-investor-btn {
+    border: none;
+    background: #eaf3ff;
+    color: #1467c7;
+
+    padding: 9px 13px;
+
+    border-radius: 7px;
+
+    font-size: 13px;
+    font-weight: 600;
+
+    cursor: pointer;
+}
+
+
+.add-investor-btn:hover {
+    background: #dcecff;
+}
+
+
+.investor-box {
+    border: 1px solid #dfe5ed;
+    border-radius: 10px;
+
+    padding: 18px;
+
+    margin-bottom: 15px;
+
+    background: #fbfcfe;
+}
+
+
+.investor-title {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+
+    margin-bottom: 16px;
+}
+
+
+.investor-title span {
+    font-size: 14px;
+    font-weight: 700;
+    color: #202b3d;
+}
+
+
+.remove-investor {
+    border: none;
+    background: transparent;
+
+    color: #d13d3d;
+
+    font-size: 12px;
+    font-weight: 600;
+
+    cursor: pointer;
+}
+
+
+.remove-investor:hover {
+    text-decoration: underline;
+}
+
+
+.delete-investor {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+
+    margin-top: 8px;
+}
+
+
+.delete-investor input {
+    width: auto;
+    height: auto;
+}
+
+
+.delete-investor label {
+    margin: 0;
+    font-size: 12px;
+    color: #7a8492;
+}
+
+
+/* =========================================================
+   PROFIT SHARING
+========================================================= */
+
+.sharing-status {
+    background: #fff7e6;
+    color: #9a6800;
+
+    border: 1px solid #f2dcad;
+
+    padding: 10px 13px;
+
+    border-radius: 7px;
+
+    font-size: 13px;
+
+    margin-bottom: 16px;
+}
+
+
+.sharing-status.valid {
+    background: #edf9f1;
+    color: #18723a;
+    border-color: #c7e8d1;
+}
+
+
+.sharing-status.invalid {
+    background: #fff1f1;
+    color: #bd3030;
+    border-color: #f0cccc;
+}
+
+
+/* =========================================================
+   SAVE BUTTON
+========================================================= */
+
+.save-btn {
+    width: 100%;
+
+    height: 48px;
+
+    border: none;
+    border-radius: 8px;
+
+    background: #176fe5;
+    color: white;
+
+    font-size: 15px;
+    font-weight: 700;
+
+    cursor: pointer;
+
+    box-shadow:
+        0 5px 12px rgba(23, 111, 229, 0.20);
+
+    transition:
+        background 0.2s,
+        transform 0.1s;
+}
+
+
+.save-btn:hover {
+    background: #0e60cc;
+}
+
+
+.save-btn:active {
+    transform: translateY(1px);
+}
+
+
+/* =========================================================
+   RESULTS
+========================================================= */
+
+.results-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+
+    gap: 12px;
+}
+
+
+.result-item {
+    border: 1px solid #e6ebf1;
+    background: #fafbfd;
+
+    border-radius: 8px;
+
+    padding: 14px 15px;
+
+    display: flex;
+    flex-direction: column;
+
+    gap: 5px;
+}
+
+
+.result-item span {
+    font-size: 12px;
+    color: #7d8897;
+}
+
+
+.result-item strong {
+    font-size: 17px;
+    color: #202b3c;
+}
+
+
+.result-item.highlight {
+    background: #eef5ff;
+    border-color: #d5e5fc;
+}
+
+
+.result-item.highlight strong {
+    color: #1265ca;
+}
+
+
+.result-item.profit {
+    background: #edf9f1;
+    border-color: #cfe9d7;
+}
+
+
+.result-item.profit strong {
+    color: #18733a;
+}
+
+
+/* =========================================================
+   ROI
+========================================================= */
+
+.roi-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+
+    gap: 14px;
+
+    margin-top: 18px;
+}
+
+
+.roi-card {
+    border-radius: 10px;
+
+    padding: 20px;
+
+    background: #f0f6ff;
+    border: 1px solid #d9e8fb;
+
+    text-align: center;
+}
+
+
+.roi-card span {
+    display: block;
+
+    font-size: 12px;
+    color: #6d7b8f;
+
+    margin-bottom: 7px;
+}
+
+
+.roi-card strong {
+    font-size: 27px;
+    color: #176fe5;
+}
+
+
+/* =========================================================
+   INVESTOR RESULTS
+========================================================= */
+
+.investor-results {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+
+.investor-result-card {
+    border: 1px solid #e0e6ed;
+
+    border-radius: 10px;
+
+    overflow: hidden;
+
+    background: white;
+}
+
+
+.investor-result-header {
+    background: #f6f8fb;
+
+    padding: 17px;
+
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+
+    border-bottom: 1px solid #e3e8ee;
+}
+
+
+.investor-result-header h3 {
+    font-size: 17px;
+    color: #1c2739;
+
+    margin-bottom: 3px;
+}
+
+
+.investor-result-header span {
+    font-size: 12px;
+    color: #7a8696;
+}
+
+
+.investor-settlement {
+    text-align: right;
+}
+
+
+.investor-settlement small {
+    display: block;
+
+    font-size: 11px;
+    color: #7d8998;
+}
+
+
+.investor-settlement strong {
+    font-size: 19px;
+    color: #18733a;
+}
+
+
+.investor-result-grid {
+    display: grid;
+
+    grid-template-columns:
+        repeat(4, 1fr);
+
+    gap: 0;
+}
+
+
+.investor-result-grid > div {
+    padding: 15px;
+
+    border-right: 1px solid #edf0f4;
+    border-bottom: 1px solid #edf0f4;
+}
+
+
+.investor-result-grid > div:nth-child(4n) {
+    border-right: none;
+}
+
+
+.investor-result-grid span {
+    display: block;
+
+    color: #7b8797;
+
+    font-size: 11px;
+
+    margin-bottom: 4px;
+}
+
+
+.investor-result-grid strong {
+    color: #273246;
+
+    font-size: 14px;
+}
+
+
+.profit-text {
+    color: #198044 !important;
+}
+
+
+.roi-text {
+    color: #176fe5 !important;
+}
+
+
+/* =========================================================
+   EMPTY
+========================================================= */
+
+.empty-investors {
+    text-align: center;
+
+    padding: 30px;
+
+    color: #8792a2;
+
+    font-size: 14px;
+}
+
+
+/* =========================================================
+   ERRORS
+========================================================= */
+
+.error {
+    color: #c52f2f;
+
+    font-size: 11px;
+
+    margin-top: 4px;
+}
+
+
+.form-error-box {
+    background: #fff0f0;
+
+    border: 1px solid #efcccc;
+
+    color: #b52e2e;
+
+    padding: 12px;
+
+    border-radius: 7px;
+
+    font-size: 13px;
+
+    margin-top: 10px;
+}
+
+
+/* =========================================================
+   RESPONSIVE
+========================================================= */
+
+@media (max-width: 1100px) {
+
+    .dashboard-grid {
+        grid-template-columns: 1fr;
+    }
+
+
+    .left-column {
+        order: 1;
+    }
+
+
+    .right-column {
+        order: 2;
+    }
+
+
+    .investor-result-grid {
+        grid-template-columns:
+            repeat(3, 1fr);
+    }
+
+}
+
+
+@media (max-width: 700px) {
+
+    .top-header {
+        padding: 20px;
+    }
+
+
+    .header-content {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+
+    .main-container {
+        padding: 0 12px;
+        margin-top: 15px;
+    }
+
+
+    .card {
+        padding: 17px;
+    }
+
+
+    .form-grid {
+        grid-template-columns: 1fr;
+    }
+
+
+    .full-width {
+        grid-column: auto;
+    }
+
+
+    .results-grid {
+        grid-template-columns: 1fr;
+    }
+
+
+    .roi-grid {
+        grid-template-columns: 1fr;
+    }
+
+
+    .investor-result-grid {
+        grid-template-columns:
+            repeat(2, 1fr);
+    }
+
+
+    .investor-result-grid > div:nth-child(4n) {
+        border-right: 1px solid #edf0f4;
+    }
+
+
+    .investor-result-grid > div:nth-child(2n) {
+        border-right: none;
+    }
+
+}
+
+
+@media (max-width: 480px) {
+
+    .top-header h1 {
+        font-size: 22px;
+    }
+
+
+    .investor-result-header {
+        flex-direction: column;
+        align-items: flex-start;
+
+        gap: 10px;
+    }
+
+
+    .investor-settlement {
+        text-align: left;
+    }
+
+
+    .investor-result-grid {
+        grid-template-columns: 1fr;
+    }
+
+
+    .investor-result-grid > div {
+        border-right: none !important;
+    }
+
+}

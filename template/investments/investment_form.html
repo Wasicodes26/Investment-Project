@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Investment Input</title>
+</head>
+
+<body>
+
+    <h1>Investment Return Model</h1>
+
+    <form method="POST">
+
+        {% csrf_token %}
+
+        {{ form.as_p }}
+
+        {{ formset.management_form }}
+
+        <h2>Investors</h2>
+
+        {% for investor_form in formset %}
+            {{ investor_form.as_p }}
+        {% endfor %}
+
+        <button type="submit">
+            Calculate Investment
+        </button>
+
+    </form>
+
+</body>
+</html>
